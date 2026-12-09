@@ -23,6 +23,7 @@ Two events, both in `03-technical.yaml`.
 | `verification`        | `method` (`test`, `manual-review`, `inspection`, `simulation`) + named `evidence` artifacts |
 | `guard_conditions`    | Seeded from constraints; every `(unresolved)` assumption becomes a guard                    |
 | `size_hint`           | `xs`–`l` heuristic from breadth and dependency count                                        |
+| `ui`                  | `true` for interface interaction or information presentation; `false` equals omitted        |
 | `glossary`            | Load-bearing terms, definitions copied from the PCR's terms slice                           |
 
 Then it re-reads and parses the YAML it just wrote, and reports a coverage
@@ -31,7 +32,8 @@ unresolved assumptions carried forward as guards, glossary terms included and
 any open conflict.
 
 **`freeze` — seal.** Allowed only when the BR is `approved`, the Assumptions
-Ledger has no `(unresolved)` items, and no glossary conflict is open. Sets
+Ledger has no `(unresolved)` items, no glossary conflict is open, and every BR
+`domain` matches an `active` row in `requirements/domains.md`. Sets
 `status: frozen`, records who and when, and flips
 `requirement_freeze.passed: true`.
 
@@ -39,9 +41,9 @@ Ledger has no `(unresolved)` items, and no glossary conflict is open. Sets
 
 - **Generation depth depends on approval.** `approved` → the full field set.
   `proposed` → a structural draft only (`id`, `traces_to`, `type`, `title`,
-  `description`, `priority`, `acceptance_criteria`) with verification, guards,
-  size and glossary omitted, and a note that a full regeneration is owed after
-  approval. `draft` → refused outright.
+  `description`, `priority`, `acceptance_criteria`, `ui` when true) with 
+  verification, guards and glossary omitted, and a note that a full regeneration 
+  is owed after approval. `draft` → refused outright.
 - **Coverage holes are reported, never dropped.** A BR with no REQ, or a REQ
   tracing to no BR, is surfaced in the report.
 - **A glossary conflict is a block, not a warning.** Every load-bearing term
@@ -51,11 +53,20 @@ Ledger has no `(unresolved)` items, and no glossary conflict is open. Sets
   being wrong.
 - **Definitions are copied, never re-worded.** The YAML `glossary` block and the
   terms slice must match; a mismatch is drift and freeze refuses.
+- **UI is a per-REQ decision.** One BR can yield both a REQ that changes the
+  interface (`ui: true`) and one that does not (the key is omitted or
+  `ui: false`).
+- **A domain belongs to the BR, not the REQ.** The REQ reaches it through
+  `traces_to`; freeze re-checks every present BR `domain` against the active
+  directory.
 - **Evidence is named generically.** "test report", "traceability matrix",
   "review sign-off" — the tech stack is undecided at this stage, so a
   stack-specific artifact would be a guess.
 - **Freezing is one-way.** A frozen spec is sealed: later `technical` events are
   refused, because a scope change at that point is a new PCR (change control).
+- **Frozen contracts do not migrate.** A missing `domain` or `ui` is valid, and
+  a later domain replacement or deactivation does not re-validate a contract
+  that is already frozen.
 - **It never touches the requirements.** `01-vision.md` and `02-business.md` are
   read-only here.
 - **The gates it does not own stay false.** `plan_approval`,
@@ -73,13 +84,14 @@ See [docs/installation.md] for alternative installation methods.
 
 ## Troubleshooting
 
-| Symptom                            | Fix                                                                                             |
-| :--------------------------------- | :---------------------------------------------------------------------------------------------- |
-| Generation refused                 | The BR is still `draft`. It must reach `proposed` first.                                        |
-| A `proposed` BR produced thin REQs | Expected — approve the BR, then regenerate for the full field set.                              |
-| Freeze refused                     | The named condition is unmet: approve the BR, resolve the ledger, or resolve the term conflict. |
-| A term used in a REQ is undefined  | Reported, not invented: add it to the terms slice (and the canon) first.                        |
-| YAML will not parse                | It re-parses before reporting; fix the reported error before proceeding.                        |
+| Symptom                            | Fix                                                                                                                |
+| :--------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| Generation refused                 | The BR is still `draft`. It must reach `proposed` first.                                                           |
+| A `proposed` BR produced thin REQs | Expected — approve the BR, then regenerate for the full field set.                                                 |
+| Freeze refused                     | The named condition is unmet: approve the BR, resolve the ledger, resolve the term conflict or fix the BR domain. |
+| A term used in a REQ is undefined  | Reported, not invented: add it to the terms slice (and the canon) first.                                           |
+| YAML will not parse                | It re-parses before reporting; fix the reported error before proceeding.                                           |
+| Freeze refused on `domain`         | The diagnostic names the BR and the field; fix it before sealing.                                                  |
 
 ## License
 

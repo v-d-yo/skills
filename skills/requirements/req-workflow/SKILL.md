@@ -26,6 +26,10 @@ memory: any session can pick a PCR back up by reading the files.
 - `requirements/glossary.md` — project-wide canonical glossary, append-only,
   `G-<nnn>` ids. Written in Phase 1 by req-elicitation; never written in
   Phase 2.
+- `requirements/domains.md` — project-wide business-domain directory,
+  `DOM-<nnn>` ids; rows are immutable except `status`
+  (`active | inactive | superseded-by DOM-<nnn>`). Fixed path: created by
+  req-elicitation on the first confirmed domain.
 - `requirements/stakeholders.md` — project-wide stakeholder registry, `S-<nnn>`
   ids; rows are immutable except `status`
   (`active | inactive | superseded-by S-<nnn>`). Fixed path: req-register
@@ -109,13 +113,18 @@ in the dispatch — the phase reads what it needs itself.
   `requirements/stakeholders.md`: the named actor must match exactly one active
   row with `authority: decision-maker`. No name, no match, several matches, or a
   non-decision-maker → stop and ask; add or correct the row from the answer,
-  never guess. Then set `status: approved`, `approved_by: <actor> (S-<nnn>)`,
-  `approved_at` in `02-business.md`; status `br_approved`.
+  never guess. Then grep `02-business.md` for `- domain:`; if there are matches,
+  read `requirements/domains.md` and validate each one by the rules of
+  req-elicitation §9. An error stops the event before `approved` is written and
+  names the BR id, the `domain` field and the reason. Then set
+  `status: approved`, `approved_by: <actor> (S-<nnn>)`, `approved_at` in
+  `02-business.md`; status `br_approved`.
 - `feedback` → in `02-business.md` append to `revisions` `{at, by, note}`, set
   `status: proposed`; record status `br_review`; route content to
   `req-elicitation` only if BR wording needs rework.
 - `technical` → `req-technical-spec`; status `technical`.
-- `freeze` → `req-technical-spec`; on success status `frozen`.
+- `freeze` → `req-technical-spec`, which re-checks BR domains before sealing; on
+  success status `frozen`.
 - `status` → skip dispatch, report from §2 metadata and stop. Do not read the
   documents to answer it.
 

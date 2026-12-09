@@ -2,8 +2,8 @@
 name: req-technical-spec
 description:
   "Generate the machine-readable 03-technical.yaml from a PCR's business
-  requirements: deterministic BR→REQ mapping, coverage report, glossary
-  validation, YAML validation, and the Requirement Freeze gate. Phase of
+  requirements: deterministic BR→REQ mapping, coverage report, glossary and
+  domain validation, YAML validation, and the Requirement Freeze gate. Phase of
   req-workflow; load only via the Skill tool from req-workflow."
 disable-model-invocation: true
 metadata:
@@ -24,11 +24,13 @@ PCR. Cost rules R1–R6 from req-workflow apply.
   read `01-vision.md`: sources already reach you through the BRs' `traces to`
   lines.
 - `freeze`: read the top-level keys of `03-technical.yaml`, its `glossary`
-  block, and the **Terms Used in This PCR** slice of `02-business.md` — both are
-  small and bounded, and the slice is what the conflict check compares against
-  the canon. Resolve every `G-<nnn>` in the slice by grepping the canon, then
-  grep the ledger in the record's `02-business.md` for `(unresolved)`. Do not
-  re-read the generated REQ set.
+  block, and the **Terms Used in This PCR** slice of `02-business.md` — the
+  glossary block and the slice are small and bounded, and the slice is what the
+  conflict check compares against the canon. Resolve every `G-<nnn>` in the
+  slice by grepping the canon, then grep the ledger in the record's
+  `02-business.md` for `(unresolved)`. For domains, grep `02-business.md` for
+  `- domain:`; if there are matches, read `requirements/domains.md` and validate
+  each one. Do not re-read the generated REQ set.
 - Glossary: grep the canon named by the registry header (`glossary:`, default
   `requirements/glossary.md`, plus read-only `glossary_ref:`) for each term in
   play. Never read it whole.
@@ -41,9 +43,9 @@ Map every business requirement to REQ entries.
 
 - `approved` → full generation (all fields below).
 - `proposed` → structural draft only:
-  `id, traces_to, type, title, description, priority, acceptance_criteria`; omit
-  `verification`, `guard_conditions`, `size_hint`, `glossary`. Report that a
-  full regeneration is required after approval.
+  `id, traces_to, type, title, description, priority, acceptance_criteria`, `ui` when it applies; omit `verification`,
+  `guard_conditions`, `size_hint`, `glossary`. Report that a full regeneration is required
+  after approval.
 - `draft` → do not generate; report that the BR document must reach at least
   `proposed` first.
 
@@ -75,6 +77,11 @@ Map every business requirement to REQ entries.
   referencing it.
 - `size_hint`: `xs | s | m | l` heuristic from description breadth and
   dependency count.
+- `ui` (optional): `true` when the REQ defines an interaction with a user
+  interface or the presentation of information in that interface. Emit `true`
+  for a UI REQ and omit the key otherwise; `ui: false` is accepted as equivalent
+  to omission. One BR may yield both UI and non-UI REQs. A REQ does not copy the
+  business domain: it is reached through the BR in `traces_to`.
 - `pipeline_gates.plan_approval` / `verification_evidence` / `guard_conditions`:
   leave `passed: false` here — Phase 2 (development pipeline) flips them.
 
@@ -120,20 +127,27 @@ Map every business requirement to REQ entries.
 
 ## Event: freeze — seal
 
-Allowed only when all three hold:
+Allowed only when all four hold:
 
 - BR status = `approved`;
 - the Assumptions Ledger has no `(unresolved)` items;
-- the terms slice has no open conflict with the canon.
+- the terms slice has no open conflict with the canon;
+- every BR `domain` that is present matches one `active` row in
+  `requirements/domains.md` by the rules of req-elicitation §9.
 
 Otherwise refuse and name the failing gate (approve the BR, resolve the ledger,
-or resolve the term conflict). Before sealing, check that every `glossary` entry
-in the YAML matches the definition in `02-business.md`; a mismatch is drift —
-refuse and regenerate. On success:
+resolve the term conflict or fix the BR domain). A `domain` error stops freeze
+before `frozen` is written; the approved BR stays `approved`. The diagnostic
+names the BR id, the `domain` field and the reason. Before sealing, check that
+every `glossary` entry in the YAML matches the definition in `02-business.md`; a
+mismatch is drift — refuse and regenerate. On success:
 
 - Edit the YAML in place: `status: frozen`, `frozen_by: <who>`,
   `frozen_at: <today>`, `pipeline_gates.requirement_freeze.passed: true`. Change
   those keys only.
+- `domain` is checked at approval and freeze. A frozen contract remains valid
+  without `domain` or `ui`, needs no migration, and is not re-validated when a
+  domain is later superseded or deactivated.
 - A frozen spec is sealed: later `technical` events are refused — scope change
   at this point requires a new PCR (change control, Phase 2).
 - Report `frozen` back to req-workflow.

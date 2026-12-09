@@ -36,6 +36,13 @@ existing ones are referenced by id. A term found only in a read-only
 of the definitions it uses — the copy is the seal, so later canon edits cannot
 change a frozen contract.
 
+Business domains are a flat project registry in `requirements/domains.md`:
+`DOM-<nnn>`, term, definition, source and status. A BR's optional `domain` line
+is filled only from an `active` row. A single fitting domain is assigned
+automatically; several candidates are recorded in the Clarification Log; no fit
+or an open choice leaves the field out. A project representative confirms a
+domain's name and boundaries, and the file appears on the first confirmed row.
+
 Stakeholders follow the same split without the seal.
 `requirements/stakeholders.md` is the project roster (`S-<nnn>`: actor, role,
 type, authority, status); the PCR records only the actors this change concerns,
@@ -68,6 +75,9 @@ never re-described per PCR.
   ledger entry, and that entry blocks freeze. Reshaping a definition requires
   your explicit answer; the canon is append-only and old rows only change
   `status` (`superseded-by G-<nnn>`).
+- **A domain is assigned from the registry, never invented.** One active row
+  matches a BR's rule or outcome; ambiguity is a logged decision, and an
+  unknown, inactive or superseded domain is an error rather than a new row.
 - **Stakeholder identity is asked, not inferred.** Role, type and authority are
   decisions, so they become questions. The registry row is immutable apart from
   `status`: a changed role appends a new `S-<nnn>` and supersedes the old row; a
@@ -95,6 +105,7 @@ See [docs/installation.md] for alternative installation methods.
 | An `(unresolved)` item blocks freeze         | Resolve it in the Assumptions Ledger, or accept that freeze will refuse.                    |
 | It stopped on a term you thought was defined | The canon defines it differently. Answer the question; the definition is never overwritten. |
 | The requester is missing from the slice      | It must appear there. Add the row; the requester is never implied.                          |
+| A BR has no `domain`                         | Expected when no active domain fits or the choice is open; the field is optional.           |
 
 ## License
 

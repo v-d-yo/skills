@@ -79,6 +79,9 @@ Three things worth knowing before you type any of it:
 7. An actor is identified once, in `requirements/stakeholders.md`, and the PCR
    records only their interest and position. Ambiguous approval authority stops
    `approve`; every other roster inconsistency is a warning.
+8. A business domain is defined once, in `requirements/domains.md`, and a BR may
+   reference one `active` row. An invalid domain stops `approve`, and the same
+   check runs again before `freeze`.
 
 ## How it is wired
 
@@ -147,19 +150,21 @@ State lives in the record files, never in the agent's memory, so any session
 resumes a PCR by reading the folder. The skills expect this to be a normal,
 committed part of your project — nothing is global state.
 
-Two artifacts are project-wide, and both have a per-PCR counterpart.
-`requirements/glossary.md` is the canon for terminology; each PCR carries a
-snapshot of the terms it uses, so a frozen contract never changes meaning. An
-existing project glossary found elsewhere is recorded as read-only
-`glossary_ref:` in the registry header and is never edited.
-`requirements/stakeholders.md` is the roster of actors, roles and authority;
-each PCR records only the actors this change concerns, their interest and
-position.
+Three artifacts are project-wide. `requirements/glossary.md` is the canon for
+terminology; each PCR carries a snapshot of the terms it uses, so a frozen
+contract never changes meaning. An existing project glossary found elsewhere is
+recorded as read-only `glossary_ref:` in the registry header and is never
+edited. `requirements/domains.md` is the flat business-domain directory; a BR
+may name one `active` domain, and an unknown, inactive or superseded one blocks
+approval and freeze. `requirements/stakeholders.md` is the roster of actors,
+roles and authority; each PCR records only the actors this change concerns,
+their interest and position.
 
 ```text
 requirements/
   README.md        registry: one row per PCR, glossary paths   req-register, then every transition
   glossary.md      project-wide glossary, append-only          req-elicitation
+  domains.md       project-wide business-domain directory      req-elicitation
   stakeholders.md  project-wide actor registry                req-register, then req-elicitation
   PCR-NNNN-<slug>/
     01-vision.md   PART A verbatim vision (immutable)  req-register

@@ -3,9 +3,9 @@ name: req-elicitation
 description:
   "Clarify and formalize business requirements for a PCR: run the grilling
   interview in rounds, append each round to PART B as CL entries, and author
-  02-business.md once the frontier is empty. Maintains the glossary canon and the
-  stakeholder registry with stable ids. Phase of req-workflow; load only via the
-  Skill tool from req-workflow."
+  02-business.md once the frontier is empty. Maintains the glossary canon, the
+  domain registry and the stakeholder registry with stable ids. Phase of
+  req-workflow; load only via the Skill tool from req-workflow."
 disable-model-invocation: true
 metadata:
   protected: "true"
@@ -26,28 +26,32 @@ phase needs.
   any `(awaiting)` entry — grep for `### CL-` and `(awaiting)`, do not read PART
   B whole. `02-business.md` front matter only.
 - **Authoring the BR (§6).** Now read PART B once — every answered round — and
-  the `02-business.md` sections being rewritten. This is the second legitimate
-  whole-document read in Phase 1: it happens once per BR revision, not once per
-  event.
+  the `02-business.md` sections being rewritten, plus `requirements/domains.md`
+  when assigning a domain. This is the second legitimate whole-document read in
+  Phase 1: it happens once per BR revision, not once per event.
 - **A term in play.** grep the canon (and `glossary_ref:`) for the term, its
   aliases and its id — never read the whole glossary, which is project-wide and
   keeps growing.
 - **An actor in play.** grep `requirements/stakeholders.md` for the name — never
   read the roster whole.
+- **A domain in play.** grep `requirements/domains.md` for the term and id; the
+  file may be absent until the first domain is confirmed.
 - **`status`-style resume.** Front matter, the awaiting marker and the open
   questions from grep are enough; no body reads.
 
-Then derive the next ids without reading either project-wide file to the end:
+Then derive the next ids without reading any project-wide file to the end:
 
 ```bash
-# next CL / G / S, without reading the file to the end
+# next CL / G / DOM / S, without reading a file to the end
 grep -o 'CL-[0-9]*' 01-vision.md | grep -o '[0-9]*' | sort -n | tail -1
 grep -o 'G-[0-9]*' <canon> | grep -o '[0-9]*' | sort -n | tail -1
+grep -o 'DOM-[0-9]*' requirements/domains.md | grep -o '[0-9]*' | sort -n | tail -1
 grep -o 'S-[0-9]*' requirements/stakeholders.md | grep -o '[0-9]*' | sort -n | tail -1
 ```
 
-Zero-pad to 3 for `G` and `S`, none for `CL`. If `stakeholders.md` is absent,
-create it with heading `# Stakeholders` and the registry table header.
+Zero-pad to 3 for `G`, `DOM` and `S`, none for `CL`. If `stakeholders.md` is
+absent, create it with heading `# Stakeholders` and the registry table header.
+`domains.md` may be absent; skip its line until the first domain is confirmed.
 
 ## 2. Interpret the event
 
@@ -98,6 +102,11 @@ When answers arrive, append them under that CL and flip the heading marker to
 - Exact customer quote / correspondence → `> VENDOR (verbatim): <exact text>` —
   never edited. The terminal user is the authoritative customer proxy; the
   distinction keeps the record honest about what is verbatim versus relayed.
+
+Domain decisions that are not a question round use the same append-only style. A
+confirmed assignment is `> DOMAIN (confirmed): <term> (DOM-<nnn>) — <actor>`. An
+ambiguous one lists each candidate and its ground:
+`> DOMAIN (open): <term> (DOM-<nnn>) — <ground>; ...`.
 
 ## 5. Converge
 
@@ -160,7 +169,12 @@ sections whose text did not change.
     - acceptance criteria (business): <measurable outcome or rule>
     - traces to: [V §x], [CL-n]
     - depends on: BR-0x (or none)
+    - domain: <domain term> (DOM-NNN)
     ```
+
+  - `domain` is optional: omit the line when none applies. When present it goes
+    immediately after `depends on` and is assigned per §9. One BR carries at
+    most one primary domain.
   - Sort: `must` first, then `should`, then `could`.
 
 Traceability backstop: every BR cites at least one source (`[V §x]` or
@@ -223,9 +237,45 @@ table header. One table, append-only:
 - Approval authority is the one hard check, and it belongs to req-workflow's
   `approve` step, not here.
 
-## 9. Report back to req-workflow
+## 9. Maintain the domain registry
+
+`requirements/domains.md` is the project's flat registry of business domains and
+the only source of allowed `domain` values. Create it on the first confirmed row
+with the heading `# Project Domains` and this table header. One table,
+append-only:
+
+```markdown
+| id      | term                | definition                                               | source              | status |
+| :------ | :------------------ | :------------------------------------------------------- | :------------------ | :----- |
+| DOM-001 | Управление заказами | Охватывает правила создания, изменения и отмены заказов. | PCR-0001/2026-11-25 | active |
+```
+
+- **Purpose.** Match the BR's rule or outcome against the `definition` of active
+  domains. Assign the only suitable domain automatically; write it as
+  `<term> (DOM-NNN)`. When several match, record the candidates and their
+  grounds in the clarification log (§4) and leave `domain` out until one is
+  confirmed. Omit it when none fits or the choice is still open. A result
+  spanning several areas may carry a domain only when it is agreed which area
+  owns it.
+- **Creation.** The user or the agent may propose a domain during elicitation. A
+  project representative confirms its name and boundaries, and the agent records
+  the decision in the clarification log. An existing domain is referenced by its
+  id. For a new one, append a row with the next unused `DOM-NNN`,
+  `source: PCR-<nnnn>/<today>` and `status: active`. The file is created when
+  the first row is confirmed.
+- **Maintenance.** Only `status` changes on an existing row. An agreed change of
+  name or boundaries appends a new row and flips the old one to
+  `superseded-by DOM-<nnn>`. A domain going out of use becomes `inactive`.
+- **Validation.** If `domain` is present, its term and id must exactly match one
+  `active` row. A filled field with no `domains.md`, an unknown, inactive or
+  superseded id, and a term mismatch are all errors. Every diagnostic names the
+  BR id, the `domain` field and the reason. Run this check when authoring the
+  BR; the approval and freeze gates apply the same rule.
+
+## 10. Report back to req-workflow
 
 Return a compact result: the round text verbatim when a CL is awaiting answers
 (req-workflow shows it), BR composed (ready for `br_review`), or an error. Name
-any open glossary conflict, the terms added to the canon, and the stakeholder
-rows added or changed. Do not address the user — req-workflow owns that.
+any open glossary conflict, the terms added to the canon, the domains added or
+changed, any domain assignment left open, and the stakeholder rows added or
+changed. Do not address the user — req-workflow owns that.
